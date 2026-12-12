@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BK360: billing that keeps selling when the internet stops</title>
+<meta name="description" content="BK360 is billing and point-of-sale software for every kind of shop, in development. It starts with restaurants; grocery stores, salons, pizza shops and cake shops follow. Planned launch June 2027 in India and New Zealand.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --steel: #E9EDEE;      /* the kitchen pass */
+    --ink: #1D2A30;        /* text */
+    --ink-soft: #4C5B62;   /* secondary text */
+    --ticket: #FFD84D;     /* kitchen ticket paper: saved on the till */
+    --sent: #1F7A5C;       /* order reached the cloud */
+    --cut: #B5471F;        /* connection is down */
+    --paper: #FFFFFF;      /* the till surface */
+    --rule: #C9D1D4;
+    --display: "Bricolage Grotesque", "Atkinson Hyperlegible", system-ui, sans-serif;
+    --body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--steel);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
+  a { color: var(--ink); text-underline-offset: 0.18em; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+
+  /* masthead */
+  .mast { display: flex; justify-content: space-between; align-items: baseline; padding: 1.5rem 0 0; }
+  .mark { font-family: var(--display); font-weight: 700; font-size: 1.5rem; letter-spacing: -0.02em; }
+  .stage { color: var(--ink-soft); font-size: 0.9375rem; }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 3.5rem; align-items: start; padding: 4rem 0 4.5rem; }
+  h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2.5rem, 6.2vw, 4.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    margin: 0 0 1.5rem;
+    max-width: 11ch;
+  }
+  .lede { font-size: 1.25rem; line-height: 1.5; max-width: 34ch; margin: 0 0 1.5rem; }
+  .when { color: var(--ink-soft); max-width: 40ch; margin: 0; }
+
+  /* the demonstration */
+  .demo { background: var(--paper); border-radius: 14px; padding: 1.25rem; box-shadow: 0 1px 0 var(--rule), 0 18px 40px -22px rgba(29, 42, 48, 0.45); }
+  .line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--rule); }
+  .line-state { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; }
+  .lamp { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--sent); flex: none; }
+  .demo[data-online="false"] .lamp { background: var(--cut); }
+  .switch {
+    font: inherit; font-weight: 700; color: var(--ink); background: var(--steel);
+    border: 0; border-radius: 999px; padding: 0.55rem 1rem; cursor: pointer;
+  }
+  .switch:hover { background: #DCE2E4; }
+  .menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding: 1rem 0; }
+  .dish {
+    font: inherit; text-align: left; color: var(--ink); background: var(--paper);
+    border: 1.5px solid var(--ink); border-radius: 10px; padding: 0.6rem 0.7rem; cursor: pointer; line-height: 1.25;
+  }
+  .dish:hover { background: var(--steel); }
+  .dish:active { transform: translateY(1px); }
+  .dish span { display: block; color: var(--ink-soft); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+  .cart { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.25rem 0 1rem; border-bottom: 1px solid var(--rule); }
+  .cart p { margin: 0; font-variant-numeric: tabular-nums; }
+  .cart strong { font-family: var(--display); font-size: 1.375rem; letter-spacing: -0.01em; }
+  .send {
+    font: inherit; font-weight: 700; color: var(--paper); background: var(--ink);
+    border: 0; border-radius: 10px; padding: 0.7rem 1.1rem; cursor: pointer;
+  }
+  .send[disabled] { opacity: 0.35; cursor: default; }
+  .rail-title { margin: 1rem 0 0.5rem; font-weight: 700; }
+  .rail { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; min-height: 3.25rem; }
+  .rail .empty { color: var(--ink-soft); }
+  .order {
+    display: flex; justify-content: space-between; gap: 1rem; align-items: baseline;
+    background: var(--ticket); border-radius: 6px; padding: 0.5rem 0.7rem;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 0.5s ease, color 0.5s ease;
+  }
+  .order[data-state="sent"] { background: #DDEFE8; color: #0F4A37; }
+  .order b { font-weight: 700; }
+  .note { color: var(--ink-soft); font-size: 0.9375rem; margin: 1rem 0 0; }
+
+  /* body sections */
+  .band { background: var(--paper); }
+  .section { padding: 4rem 0; }
+  h2 { font-family: var(--display); font-weight: 700; font-size: clamp(1.75rem, 3.4vw, 2.5rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 2rem; max-width: 22ch; }
+  .runs { margin: 0; display: grid; grid-template-columns: 13rem minmax(0, 1fr); column-gap: 2rem; }
+  .runs dt { font-weight: 700; padding: 1rem 0; border-top: 1px solid var(--rule); }
+  .runs dd { margin: 0; padding: 1rem 0; border-top: 1px solid var(--rule); max-width: 58ch; }
+  .does { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 3rem; max-width: 62rem; }
+  .does li { break-inside: avoid; padding: 0.75rem 0 0.75rem 1.5rem; border-top: 1px solid var(--rule); position: relative; }
+  .does li::before { content: ""; position: absolute; left: 0; top: 1.35rem; width: 0.6rem; height: 0.6rem; background: var(--ticket); border-radius: 2px; }
+  .plain { max-width: 60ch; margin: 0 0 1rem; }
+  .trades-section { padding-top: 0; }
+  .trades { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1.5px solid var(--ink); }
+  .trades li { padding: 1.1rem 1rem 1.2rem 0; border-bottom: 1px solid var(--rule); }
+  .trades b { display: block; font-family: var(--display); font-weight: 700; font-size: 1.5rem; letter-spacing: -0.02em; line-height: 1.15; }
+  .trades span { color: var(--ink-soft); font-size: 0.9375rem; }
+  .trades .first b { background: linear-gradient(transparent 58%, var(--ticket) 58%); display: inline; }
+  .trades .first span { display: block; margin-top: 0.2rem; color: var(--ink); }
+  .trades .more b { color: var(--ink-soft); }
+  .foot { padding: 2.5rem 0 3.5rem; color: var(--ink-soft); font-size: 0.9375rem; }
+  .foot p { margin: 0 0 0.35rem; }
+  .foot address { font-style: normal; margin-top: 1rem; }
+
+  @media (max-width: 56rem) {
+    .hero { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding: 2.75rem 0 3.5rem; }
+    .runs { grid-template-columns: minmax(0, 1fr); }
+    .runs dd { border-top: 0; padding-top: 0; }
+    .does { columns: 1; }
+    .trades { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 26rem) {
+    .menu { grid-template-columns: minmax(0, 1fr); }
+    .trades { grid-template-columns: minmax(0, 1fr); }
+    .mast { flex-direction: column; gap: 0.25rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .order { transition: none; }
+    .dish:active { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap mast">
+  <div class="mark">BK360</div>
+  <div class="stage">In development</div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <h1>The till keeps selling when the internet stops.</h1>
+      <p class="lede">BK360 is billing software for every kind of shop, starting with restaurants. Every sale is saved on the till first and sent to the cloud when the connection is back, so a dropped line never stops the counter.</p>
+      <p class="when">Restaurants first, planned for June 2027 in India and New Zealand. Grocery stores, salons, pizza shops, cake shops and more come next.</p>
+    </div>
+
+    <div class="demo" id="demo" data-online="true" aria-label="Demonstration: taking orders with and without an internet connection">
+      <div class="line">
+        <div class="line-state"><span class="lamp" aria-hidden="true"></span><span id="lineText">Internet is on</span></div>
+        <button class="switch" id="lineSwitch" type="button">Cut the internet</button>
+      </div>
+
+      <div class="menu">
+        <button class="dish" type="button" data-name="Masala dosa" data-price="120">Masala dosa<span>₹120</span></button>
+        <button class="dish" type="button" data-name="Paneer tikka" data-price="220">Paneer tikka<span>₹220</span></button>
+        <button class="dish" type="button" data-name="Filter coffee" data-price="40">Filter coffee<span>₹40</span></button>
+      </div>
+
+      <div class="cart">
+        <p><span id="cartCount">No items yet</span><br><strong id="cartTotal">₹0</strong></p>
+        <button class="send" id="send" type="button" disabled>Send order</button>
+      </div>
+
+      <p class="rail-title">Orders</p>
+      <ul class="rail" id="rail" aria-live="polite">
+        <li class="empty" id="railEmpty">Tap a dish, then send the order.</li>
+      </ul>
+      <p class="note">A demonstration on this page, not the product itself. Sample dishes and prices.</p>
+    </div>
+  </section>
+
+  <section class="wrap section trades-section">
+    <h2>One billing system for many kinds of business</h2>
+    <p class="plain">The tills, the Portal and the way BK360 keeps working offline are the same for every business. Each kind of business then gets its own version of the app, built on that shared core.</p>
+    <ul class="trades">
+      <li class="first"><b>Restaurants</b><span>First, planned for June 2027</span></li>
+      <li><b>Grocery stores</b><span>Next</span></li>
+      <li><b>Salons</b><span>Next</span></li>
+      <li><b>Pizza shops</b><span>Next</span></li>
+      <li><b>Cake shops</b><span>Next</span></li>
+      <li class="more"><b>And more</b><span>Later</span></li>
+    </ul>
+  </section>
+
+  <div class="band">
+    <section class="wrap section">
+      <h2>In a restaurant, one system from the counter to the kitchen</h2>
+      <dl class="runs">
+        <dt>Tills</dt>
+        <dd>Android tablets, iPads and Windows PCs, all running the same app.</dd>
+        <dt>Kitchen screens</dt>
+        <dd>Orders appear in the kitchen as they are sent from the till.</dd>
+        <dt>Customer displays</dt>
+        <dd>The guest sees the order and the total while it is rung up.</dd>
+        <dt>Portal</dt>
+        <dd>Owners set up menus, prices, staff and stores, and read their reports, in a web browser.</dd>
+        <dt>Online ordering</dt>
+        <dd>Guests order from the restaurant's own web page, or from a QR code at the table.</dd>
+        <dt>Store hub</dt>
+        <dd>One device in the store can act as a hub, so tills and kitchen screens keep sharing orders with each other while the internet is down.</dd>
+      </dl>
+    </section>
+  </div>
+
+  <section class="wrap section">
+    <h2>What the restaurant version is being built to do</h2>
+    <ul class="does">
+      <li>Dine-in with tables, take-out and delivery orders</li>
+      <li>Phone orders taken at the till</li>
+      <li>Discounts, refunds and gift cards</li>
+      <li>Cash drawer and end-of-day close</li>
+      <li>GST for India and for New Zealand</li>
+      <li>The same totals and tax on every device, from one shared calculation engine</li>
+      <li>Receipts in English and Hindi</li>
+      <li>Several stores and brands under one owner</li>
+    </ul>
+  </section>
+
+  <div class="band">
+    <section class="wrap section">
+      <h2>Where it stands</h2>
+      <p class="plain">BK360 is not on sale yet. The product is designed and specified, and development is starting. Restaurants come first; grocery stores, salons, pizza shops, cake shops and other businesses follow on the same core.</p>
+      <p class="plain">The first restaurants are planned for India and New Zealand in June 2027.</p>
+    </section>
+  </div>
+</main>
+
+<footer class="wrap foot">
+  <p>BK360 is a product of <a href="https://tinandjar.com">tinandjar</a>.</p>
+  <address>
+    <p><a href="mailto:hello@tinandjar.com">hello@tinandjar.com</a></p>
+    <p><a href="tel:+918888781578">+91 88887 81578</a></p>
+    <p>01, Deokar Enterprises, behind K.K. Hospital, Charholi, Pune 412105, India</p>
+  </address>
+</footer>
+
+<script>
+(function () {
+  var demo = document.getElementById('demo');
+  var lineText = document.getElementById('lineText');
+  var lineSwitch = document.getElementById('lineSwitch');
+  var cartCount = document.getElementById('cartCount');
+  var cartTotal = document.getElementById('cartTotal');
+  var send = document.getElementById('send');
+  var rail = document.getElementById('rail');
+  var railEmpty = document.getElementById('railEmpty');
+
+  var online = true;
+  var items = 0;
+  var total = 0;
+  var orderNo = 0;
+
+  function money(n) { return '₹' + n; }
+
+  function showCart() {
+    cartCount.textContent = items === 0 ? 'No items yet' : items + (items === 1 ? ' item' : ' items');
+    cartTotal.textContent = money(total);
+    send.disabled = items === 0;
+  }
+
+  function label(el, state) {
+    el.setAttribute('data-state', state);
+    el.querySelector('.state').textContent = state === 'sent' ? 'Sent to the cloud' : 'Saved on this till';
+  }
+
+  function sendWaiting() {
+    var waiting = rail.querySelectorAll('.order[data-state="saved"]');
+    Array.prototype.forEach.call(waiting, function (el, i) {
+      setTimeout(function () { if (online) { label(el, 'sent'); } }, 350 * (i + 1));
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.dish'), function (b) {
+    b.addEventListener('click', function () {
+      items += 1;
+      total += Number(b.getAttribute('data-price'));
+      showCart();
+    });
+  });
+
+  send.addEventListener('click', function () {
+    if (items === 0) { return; }
+    orderNo += 1;
+    if (railEmpty && railEmpty.parentNode) { railEmpty.parentNode.removeChild(railEmpty); }
+    var li = document.createElement('li');
+    li.className = 'order';
+    var left = document.createElement('span');
+    var b = document.createElement('b');
+    b.textContent = 'Order ' + orderNo;
+    left.appendChild(b);
+    left.appendChild(document.createTextNode(' ' + money(total)));
+    var right = document.createElement('span');
+    right.className = 'state';
+    li.appendChild(left);
+    li.appendChild(right);
+    label(li, 'saved');
+    rail.insertBefore(li, rail.firstChild);
+    while (rail.children.length > 5) { rail.removeChild(rail.lastChild); }
+    items = 0; total = 0; showCart();
+    if (online) { setTimeout(function () { if (online) { label(li, 'sent'); } }, 450); }
+  });
+
+  lineSwitch.addEventListener('click', function () {
+    online = !online;
+    demo.setAttribute('data-online', String(online));
+    lineText.textContent = online ? 'Internet is on' : 'Internet is down';
+    lineSwitch.textContent = online ? 'Cut the internet' : 'Bring the internet back';
+    if (online) { sendWaiting(); }
+  });
+
+  showCart();
+})();
+</script>
+</body>
+</html>
